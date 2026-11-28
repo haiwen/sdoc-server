@@ -1,6 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import express from 'express';
 
 const configEnvNames = ['SDOC_SERVER_CONFIG', 'RATE_LIMIT_MAX', 'RATE_LIMIT_WINDOW_MS', 'TRUST_PROXY'];
 const originalEnv = {};
@@ -43,8 +44,17 @@ describe('HTTP rate limit configuration', () => {
     fs.rmdirSync(tempDir);
   });
 
-  it('defaults to 600 requests per minute without trusting proxy headers', () => {
-    expect(loadConfig()).toMatchObject({ RATE_LIMIT_MAX: 600, RATE_LIMIT_WINDOW_MS: 60000, TRUST_PROXY: false });
+  it('defaults to 600 requests per minute with loopback and private proxy ranges', () => {
+    const config = loadConfig();
+    expect(config).toMatchObject({ RATE_LIMIT_MAX: 600, RATE_LIMIT_WINDOW_MS: 60000, TRUST_PROXY: 'loopback, uniquelocal' });
+
+    const app = express();
+    app.set('trust proxy', config.TRUST_PROXY);
+    const isTrusted = app.get('trust proxy fn');
+    for (const ip of ['127.0.0.1', '::1', '10.0.0.1', '172.16.0.1', '192.168.0.1', 'fc00::1']) {
+      expect(isTrusted(ip)).toBe(true);
+    }
+    expect(isTrusted('192.0.2.1')).toBe(false);
   });
 
   it('loads limits and trusted proxies from the JSON file', () => {
@@ -62,6 +72,21 @@ describe('HTTP rate limit configuration', () => {
     process.env.TRUST_PROXY = '192.0.2.0/24';
 
     expect(loadConfig()).toMatchObject({ RATE_LIMIT_MAX: 40, RATE_LIMIT_WINDOW_MS: 20000, TRUST_PROXY: '192.0.2.0/24' });
+  });
+
+  it('allows explicit false in JSON to disable proxy trust', () => {
+    fs.writeFileSync(configPath, JSON.stringify({ trust_proxy: false }));
+    process.env.SDOC_SERVER_CONFIG = configPath;
+
+    expect(loadConfig().TRUST_PROXY).toBe(false);
+  });
+
+  it('allows TRUST_PROXY=false to disable proxy trust even when configured in JSON', () => {
+    fs.writeFileSync(configPath, JSON.stringify({ trust_proxy: 'loopback' }));
+    process.env.SDOC_SERVER_CONFIG = configPath;
+    process.env.TRUST_PROXY = 'false';
+
+    expect(loadConfig().TRUST_PROXY).toBe(false);
   });
 
   it.each(['0', '-1', 'NaN', '', '1.5'])('rejects an invalid request count: %p', value => {

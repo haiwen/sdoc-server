@@ -47,15 +47,19 @@ environment variables:
 | --- | --- | --- |
 | `rate_limit_window_ms` | `RATE_LIMIT_WINDOW_MS` | `60000` |
 | `rate_limit_max` | `RATE_LIMIT_MAX` | `600` |
-| `trust_proxy` | `TRUST_PROXY` | `false` |
+| `trust_proxy` | `TRUST_PROXY` | `loopback, uniquelocal` |
 
-The window and request count must be positive integers. Behind a reverse proxy,
-set `trust_proxy` to its IP addresses or CIDRs (for example, `"loopback"` for a local
-proxy). The proxy must overwrite the client forwarding headers. Without this
-setting, requests forwarded by the same proxy share one limit. Counters are stored
-in each server process; deployments with multiple instances need a shared limiter
-at the reverse proxy for an aggregate limit. Socket.IO traffic uses a separate
-request handler and is outside this HTTP limit.
+The window and request count must be positive integers. By default, Express trusts
+loopback, RFC 1918 private IPv4, and IPv6 unique-local addresses as proxies. The
+reverse proxy must sanitize incoming forwarding headers, and access to the backend
+port should be restricted to trusted proxies. If the default ranges include other
+clients that can reach the server, set `trust_proxy` to the actual proxy IP addresses
+or CIDRs. For a direct deployment, disable proxy trust with `"trust_proxy": false`
+in JSON or `TRUST_PROXY=false` in the environment.
+
+Counters are stored in each server process. Deployments with multiple instances
+need a shared limiter at the reverse proxy for an aggregate limit. Socket.IO traffic
+uses a separate request handler and is outside this HTTP limit.
 
 Seahub API requests do not follow redirects. Set `seahub_service_url` (or
 `SEAHUB_SERVICE_URL`) to the final Seahub service URL.

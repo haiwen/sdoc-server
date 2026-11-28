@@ -10,7 +10,7 @@ let connection_limit = 5;
 let server_port = 7070;
 let rate_limit_window_ms = 60 * 1000;
 let rate_limit_max = 600;
-let trust_proxy = false;
+let trust_proxy = 'loopback, uniquelocal';
 
 let save_interval = 5 * 60 * 1000; // 5 min
 
@@ -66,7 +66,8 @@ export const RATE_LIMIT_WINDOW_MS = Number(process.env.RATE_LIMIT_WINDOW_MS ?? r
 
 export const RATE_LIMIT_MAX = Number(process.env.RATE_LIMIT_MAX ?? rate_limit_max);
 
-export const TRUST_PROXY = process.env.TRUST_PROXY || trust_proxy;
+const trustProxyEnv = process.env.TRUST_PROXY;
+export const TRUST_PROXY = trustProxyEnv === 'false' ? false : trustProxyEnv || trust_proxy;
 
 if (!Number.isSafeInteger(RATE_LIMIT_WINDOW_MS) || RATE_LIMIT_WINDOW_MS < 1 || RATE_LIMIT_WINDOW_MS > 2147483647) {
   throw new Error('RATE_LIMIT_WINDOW_MS must be an integer between 1 and 2147483647');
