@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 
-const configEnvNames = ['SDOC_SERVER_CONFIG', 'RATE_LIMIT_MAX', 'RATE_LIMIT_WINDOW_MS', 'TRUST_PROXY'];
+const configEnvNames = ['SDOC_SERVER_CONFIG', 'RATE_LIMIT_MAX', 'RATE_LIMIT_WINDOW_MS'];
 const originalEnv = {};
 
 const loadConfig = () => {
@@ -43,25 +43,24 @@ describe('HTTP rate limit configuration', () => {
     fs.rmdirSync(tempDir);
   });
 
-  it('defaults to 600 requests per minute without trusting proxy headers', () => {
-    expect(loadConfig()).toMatchObject({ RATE_LIMIT_MAX: 600, RATE_LIMIT_WINDOW_MS: 60000, TRUST_PROXY: false });
+  it('defaults to 600 requests per minute', () => {
+    expect(loadConfig()).toMatchObject({ RATE_LIMIT_MAX: 600, RATE_LIMIT_WINDOW_MS: 60000 });
   });
 
-  it('loads limits and trusted proxies from the JSON file', () => {
-    fs.writeFileSync(configPath, JSON.stringify({ rate_limit_max: 20, rate_limit_window_ms: 10000, trust_proxy: 'loopback' }));
+  it('loads limits from the JSON file', () => {
+    fs.writeFileSync(configPath, JSON.stringify({ rate_limit_max: 20, rate_limit_window_ms: 10000 }));
     process.env.SDOC_SERVER_CONFIG = configPath;
 
-    expect(loadConfig()).toMatchObject({ RATE_LIMIT_MAX: 20, RATE_LIMIT_WINDOW_MS: 10000, TRUST_PROXY: 'loopback' });
+    expect(loadConfig()).toMatchObject({ RATE_LIMIT_MAX: 20, RATE_LIMIT_WINDOW_MS: 10000 });
   });
 
   it('allows environment variables to override the JSON file', () => {
-    fs.writeFileSync(configPath, JSON.stringify({ rate_limit_max: 20, rate_limit_window_ms: 10000, trust_proxy: 'loopback' }));
+    fs.writeFileSync(configPath, JSON.stringify({ rate_limit_max: 20, rate_limit_window_ms: 10000 }));
     process.env.SDOC_SERVER_CONFIG = configPath;
     process.env.RATE_LIMIT_MAX = '40';
     process.env.RATE_LIMIT_WINDOW_MS = '20000';
-    process.env.TRUST_PROXY = '192.0.2.0/24';
 
-    expect(loadConfig()).toMatchObject({ RATE_LIMIT_MAX: 40, RATE_LIMIT_WINDOW_MS: 20000, TRUST_PROXY: '192.0.2.0/24' });
+    expect(loadConfig()).toMatchObject({ RATE_LIMIT_MAX: 40, RATE_LIMIT_WINDOW_MS: 20000 });
   });
 
   it.each(['0', '-1', 'NaN', '', '1.5'])('rejects an invalid request count: %p', value => {

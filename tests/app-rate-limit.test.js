@@ -28,20 +28,16 @@ const request = (server, path = '/ping', { method = 'GET', body = '', headers = 
 
 describe('HTTP request rate limit', () => {
   let server;
-  let originalTrustProxy;
 
   beforeAll(done => {
-    originalTrustProxy = app.get('trust proxy');
     server = app.listen(0, '127.0.0.1', done);
   });
 
   beforeEach(async () => {
-    app.set('trust proxy', false);
-    await Promise.all(['127.0.0.1', '192.0.2.1', '192.0.2.2'].map(ip => rateLimiter.resetKey(ip)));
+    await rateLimiter.resetKey('127.0.0.1');
   });
 
   afterEach(() => {
-    app.set('trust proxy', originalTrustProxy);
     jest.restoreAllMocks();
   });
 
@@ -94,19 +90,7 @@ describe('HTTP request rate limit', () => {
     expect((await request(server)).status).toBe(429);
   });
 
-  it('uses separate client limits when forwarding headers come from a trusted proxy', async () => {
-    app.set('trust proxy', 'loopback');
-    const firstClient = { headers: { 'X-Forwarded-For': '192.0.2.1' } };
-    const secondClient = { headers: { 'X-Forwarded-For': '192.0.2.2' } };
-
-    expect((await request(server, '/ping', firstClient)).status).toBe(200);
-    expect((await request(server, '/ping', firstClient)).status).toBe(200);
-    expect((await request(server, '/ping', firstClient)).status).toBe(429);
-    expect((await request(server, '/ping', secondClient)).status).toBe(200);
-  });
-
-  it('ignores spoofed forwarding headers from an untrusted peer', async () => {
-    app.set('trust proxy', '192.0.2.0/24');
+  it('shares the limit across requests from the same peer with different forwarding headers', async () => {
 
     expect((await request(server, '/ping', { headers: { 'X-Forwarded-For': '192.0.2.1' } })).status).toBe(200);
     expect((await request(server, '/ping', { headers: { 'X-Forwarded-For': '192.0.2.2' } })).status).toBe(200);
