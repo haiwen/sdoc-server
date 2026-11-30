@@ -3,6 +3,8 @@
 
 ## Locale test
 
+Node.js 16 or newer is required.
+
 1. Create a folder called "config"
 2. Create a new config.json file under the folder config
 3. Add configuration content
@@ -32,28 +34,6 @@
 > npm run build
 > npm run serve
 ```
-
-## HTTP request limits
-
-Node.js 16 or newer is required. HTTP requests are limited before body parsing and
-authentication. The default is 600 requests per connection source IP per 60
-seconds. Requests over the limit receive HTTP 429, a `Retry-After` header and
-`{"error_code":"rate_limit_exceeded"}`. CORS preflight requests do not consume the limit.
-
-These settings can be supplied in the JSON configuration file or overridden by
-environment variables:
-
-| JSON setting | Environment variable | Default |
-| --- | --- | --- |
-| `rate_limit_window_ms` | `RATE_LIMIT_WINDOW_MS` | `60000` |
-| `rate_limit_max` | `RATE_LIMIT_MAX` | `600` |
-
-The window and request count must be positive integers. Requests forwarded by
-the same reverse proxy share one limit; use a limiter at the reverse proxy if
-you need per-client limits there. Counters are stored in each server process;
-deployments with multiple instances need a shared limiter for an aggregate
-limit. Socket.IO traffic uses a separate request handler and is outside this
-HTTP limit.
 
 Seahub API requests do not follow redirects. Set `seahub_service_url` (or
 `SEAHUB_SERVICE_URL`) to the final Seahub service URL.
