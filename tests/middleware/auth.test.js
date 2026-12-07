@@ -33,7 +33,6 @@ jest.mock('../../src/modules/exdraw/controllers/exdraw-controller', () => {
     __esModule: true,
     default: {
       loadSceneContent: documentController.loadDocContent,
-      saveSceneContent: documentController.loadDocContent,
     },
   };
 });
@@ -60,7 +59,6 @@ const documentRoutes = [
   ['POST', 'docs', '/participants/'],
   ['DELETE', 'docs', '/participants/'],
   ['GET', 'exdraw', '/'],
-  ['POST', 'exdraw', '/'],
 ].map(([method, resource, suffix]) => [method, `/api/v1/${resource}/${targetUuid}${suffix}?from=seahub`]);
 
 describe('HTTP document authorization', () => {
