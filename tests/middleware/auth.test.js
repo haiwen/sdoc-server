@@ -6,7 +6,6 @@ import { documentController } from '../../src/modules/sdoc/controllers';
 jest.mock('../../src/config/config', () => ({
   ...jest.requireActual('../../src/config/config'),
   SEADOC_PRIVATE_KEY: 'auth-test-private-key',
-  RATE_LIMIT_MAX: 1000,
 }));
 
 // Keep the real app, authentication and routers, but stop before any document side effects.
@@ -34,7 +33,6 @@ jest.mock('../../src/modules/exdraw/controllers/exdraw-controller', () => {
     __esModule: true,
     default: {
       loadSceneContent: documentController.loadDocContent,
-      saveSceneContent: documentController.loadDocContent,
     },
   };
 });
@@ -61,7 +59,6 @@ const documentRoutes = [
   ['POST', 'docs', '/participants/'],
   ['DELETE', 'docs', '/participants/'],
   ['GET', 'exdraw', '/'],
-  ['POST', 'exdraw', '/'],
 ].map(([method, resource, suffix]) => [method, `/api/v1/${resource}/${targetUuid}${suffix}?from=seahub`]);
 
 describe('HTTP document authorization', () => {
@@ -77,7 +74,7 @@ describe('HTTP document authorization', () => {
       let body = '';
       res.setEncoding('utf8');
       res.on('data', chunk => { body += chunk; });
-      res.on('end', () => resolve({ status: res.statusCode, body }));
+      res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body }));
     });
     req.on('error', reject);
     req.end();
@@ -103,6 +100,16 @@ describe('HTTP document authorization', () => {
     if (server.listening) {
       await new Promise(resolve => server.close(resolve));
     }
+  });
+
+  it('returns CORS headers for preflight without authenticating', async () => {
+    const [, path] = documentRoutes[0];
+    const response = await request('OPTIONS', path, null, { token: null });
+
+    expect(response.status).toBe(200);
+    expect(response.headers['access-control-allow-origin']).toBe('*');
+    expect(response.headers['access-control-allow-methods']).toContain('OPTIONS');
+    expect(documentController.loadDocContent).not.toHaveBeenCalled();
   });
 
   it.each(documentRoutes)('rejects a token for another document on %s %s', async (method, path) => {

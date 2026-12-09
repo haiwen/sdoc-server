@@ -9,7 +9,6 @@ import { MESSAGE } from '../../src/modules/sdoc/constants';
 jest.mock('../../src/config/config', () => ({
   ...jest.requireActual('../../src/config/config'),
   SEADOC_PRIVATE_KEY: 'publish-test-private-key',
-  RATE_LIMIT_MAX: 1000,
 }));
 
 jest.mock('../../src/modules/sdoc/managers/document-manager', () => ({
