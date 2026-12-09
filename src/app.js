@@ -6,6 +6,7 @@ import auth from './middleware/auth';
 import responseTimeMiddleware from './middleware/response-time';
 import route from './modules/sdoc/route';
 import exdrawRoute from './modules/exdraw/route';
+import sharedExdrawRoute from './modules/exdraw/shared-route';
 import { BASE_URL_VERSION1, ELEMENT_COMMAND_LIMITS } from './modules/sdoc/constants';
 
 const app = express();
@@ -33,6 +34,7 @@ app.use(bodyParser.json({ limit: '100mb' }));
 app.use(bodyParser.urlencoded({ limit: '100mb', extended: false }));
 app.use(responseTimeMiddleware);
 app.use(noAuthRouter);
+app.use(sharedExdrawRoute);
 app.use(auth);
 app.use(route);
 app.use(exdrawRoute);
