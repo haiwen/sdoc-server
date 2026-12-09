@@ -48,7 +48,7 @@ class SeaServerAPI {
   };
 
   getDocContent = (docUuid) => {
-    const config = this.getConfig(docUuid);
+    const config = this.getConfig(docUuid, undefined, 'r');
     const url = '/api/v2.1/seadoc/content/' + encodePathSegment(docUuid) + '/';
     return axios.get(url, config);
   };

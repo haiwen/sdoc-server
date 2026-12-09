@@ -44,7 +44,7 @@ class SeaServerAPI {
   };
 
   getSceneContent = (exdrawUuid) => {
-    const config = this.getConfig(exdrawUuid);
+    const config = this.getConfig(exdrawUuid, undefined, 'r');
     const url = '/api/v2.1/exdraw/content/' + encodePathSegment(exdrawUuid) + '/';
     return axios.get(url, config);
   };

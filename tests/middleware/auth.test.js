@@ -18,6 +18,7 @@ jest.mock('../../src/modules/sdoc/controllers', () => {
     documentController: {
       loadDocContent: handle, saveDocContent: handle, removeContent: handle,
       normalizeSdoc: handle, saveDoc: handle, publishDoc: handle, reloadDoc: handle,
+      applyElementCommands: handle,
     },
     userController: { getCollaborators: handle },
     commentController: { listComments: handle, insertComment: handle, deleteComment: handle, updateComment: handle },
