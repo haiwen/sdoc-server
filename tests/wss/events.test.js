@@ -178,6 +178,20 @@ describe('document socket event authorization', () => {
     if (version >= 0) expect(operationsManager.getLoseOperationList).toHaveBeenCalledWith(ownUuid, version);
   });
 
+  it('falls back to the full document snapshot when the operation log has an invalid entry', async () => {
+    const socket = connect(SdocHandler, { permission: 'r' });
+    operationsManager.getLoseOperationList.mockResolvedValue(null);
+    const callback = jest.fn();
+    await dispatch(socket, 'sync-document', { doc_uuid: ownUuid, version: 15 }, callback);
+    expect(documentManager.getDoc).toHaveBeenCalledWith(ownUuid, 'Authorized.sdoc');
+    expect(operationsManager.getLoseOperationList).toHaveBeenCalledWith(ownUuid, 15);
+    expect(callback).toHaveBeenCalledWith({
+      success: true,
+      mode: 'document',
+      content: { version: 16, elements: [{ text: 'Authorized content' }] },
+    });
+  });
+
   it('uses the authenticated UUID when the payload omits it', async () => {
     const socket = connect();
     await dispatch(socket, 'sync-document', { version: -1001 }, jest.fn());

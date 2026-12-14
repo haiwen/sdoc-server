@@ -140,6 +140,18 @@ class IOHandler {
         const operationsManager = OperationsManager.getInstance();
         const operationList = await operationsManager.getLoseOperationList(docUuid, clientVersion);
         if (socket.disconnected) return;
+        // Fall back to the full document snapshot when the operation log contains
+        // an entry rejected by prototype-pollution validation, so clients never
+        // receive an increment the server itself refused to replay.
+        if (operationList === null) {
+          const result = {
+            success: true,
+            mode: 'document',
+            content: docContent,
+          };
+          callback(result);
+          return;
+        }
         const result = {
           success: true,
           mode: 'operations',

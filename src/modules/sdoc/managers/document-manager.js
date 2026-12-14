@@ -306,6 +306,17 @@ class DocumentManager {
     if (serverVersion !== clientVersion) {
       const operationsManager = OperationsManager.getInstance();
       const loseOperations = await operationsManager.getLoseOperationList(doc_uuid, clientVersion);
+      if (loseOperations === null) {
+        // The gap contains an entry rejected by prototype-pollution validation,
+        // so a consistent increment cannot be returned. Ask the client to resync
+        // the full document instead of replaying a divergent increment.
+        logger.error('Cannot return consistent lost operations; unsafe pending operations detected.', document.docUuid, clientVersion);
+        const result = {
+          success: false,
+          error_type: 'execute_client_operations_error',
+        };
+        return Promise.resolve(result);
+      }
       const result = {
         success: false,
         error_type: 'version_behind_server',
@@ -363,11 +374,15 @@ class DocumentManager {
     for (let result of results) {
       let operations = result.operations;
       operations = JSON.parse(operations);
+      const version = result.op_id;
       if (!validateOperationsForPrototypeSafety(operations)) {
-        logger.error('Skipped unsafe pending operations.', document.docUuid, result.op_id);
+        logger.error('Skipped unsafe pending operations.', document.docUuid, version);
+        // Consume the poisoned entry without applying it so the version stays
+        // aligned with op_id and it is never replayed on the next load.
+        document.version = version;
+        document.meta.need_save = true;
         continue;
       }
-      const version = result.op_id;
       const user = { username: result.author };
       let isExecuteSuccess = false;
       try {

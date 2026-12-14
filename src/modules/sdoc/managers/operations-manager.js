@@ -1,5 +1,18 @@
 import { OPERATIONS_CACHE_LIMIT } from '../constants';
 import { listPendingOperationsByDoc, recordOperations, queryOperationCount } from '../dao/operation-log';
+import { validateOperationsForPrototypeSafety } from '../utils/prototype-safety';
+
+const isOperationRecordValid = (record) => {
+  let operations = record.operations;
+  if (typeof operations === 'string') {
+    try {
+      operations = JSON.parse(operations);
+    } catch (e) {
+      return false;
+    }
+  }
+  return validateOperationsForPrototypeSafety(operations);
+};
 
 class OperationsManager {
 
@@ -36,7 +49,9 @@ class OperationsManager {
     let operationList = this.operationListMap.get(docUuid);
     if (operationList) {
       if (operationList.length === 0) return [];
-      return operationList.filter(item => item.version > version);
+      operationList = operationList.filter(item => item.version > version);
+      if (operationList.some(item => !isOperationRecordValid(item))) return null;
+      return operationList;
     }
     // operationList is not exist load it from database
     operationList = await listPendingOperationsByDoc(docUuid, version);
@@ -47,7 +62,9 @@ class OperationsManager {
       item.version = item.op_id;
       return item;
     });
-    return operationList.filter(item => item.version > version);
+    operationList = operationList.filter(item => item.version > version);
+    if (operationList.some(item => !isOperationRecordValid(item))) return null;
+    return operationList;
   };
 
   getOperationsSize = (docUuid) => {
