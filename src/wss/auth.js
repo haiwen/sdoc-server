@@ -19,9 +19,14 @@ const EVENT_PERMISSIONS = new Map([
 export default function(socket, next) {
   const { token } = socket.handshake.auth || {};
   try {
-    const decoded = jwt.verify(token, SEADOC_PRIVATE_KEY, { algorithms: ['HS256'] });
-    if (!decoded || typeof decoded !== 'object' ||
-        typeof decoded.file_uuid !== 'string' || !decoded.file_uuid.trim() ||
+    const verified = jwt.verify(token, SEADOC_PRIVATE_KEY, { algorithms: ['HS256'] });
+    if (!verified || typeof verified !== 'object' || Array.isArray(verified)) {
+      throw new Error('Invalid collaboration token');
+    }
+
+    // Only claims present on the verified payload can grant access.
+    const decoded = Object.assign(Object.create(null), verified);
+    if (typeof decoded.file_uuid !== 'string' || !decoded.file_uuid.trim() ||
         typeof decoded.username !== 'string' || !decoded.username.trim() ||
         !['r', 'rw'].includes(decoded.permission) ||
         !Number.isFinite(decoded.exp) ||

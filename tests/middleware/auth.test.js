@@ -170,6 +170,19 @@ describe('HTTP document authorization', () => {
     }
   });
 
+  it.each([
+    [`/api/v1/docs/${targetUuid}/collaborators`, { file_uuid: targetUuid }],
+    ['/api/v1/docs/system/info/', { admin: true }],
+  ])('ignores inherited authorization claims on %s', async (path, inherited) => {
+    const decoded = Object.assign(Object.create(inherited), { username: 'user@example.com' });
+    const verify = jest.spyOn(jwt, 'verify').mockImplementation((token, key, options, callback) => callback(null, decoded));
+    try {
+      expectDenied(await request('GET', path, { username: 'user@example.com' }));
+    } finally {
+      verify.mockRestore();
+    }
+  });
+
   it('preserves the explicit system info endpoint for an administrator token without file_uuid', async () => {
     expect((await request('GET', '/api/v1/docs/system/info/?from=seahub', { admin: true })).status).toBe(200);
     expect((await request('HEAD', '/API/V1/DOCS/system/info', { admin: true })).status).toBe(200);

@@ -1,5 +1,6 @@
 import { OPERATIONS_CACHE_LIMIT } from '../constants';
 import { listPendingOperationsByDoc, recordOperations, queryOperationCount } from '../dao/operation-log';
+import { readSafeOperations } from '../utils/operation-validation';
 
 class OperationsManager {
 
@@ -44,22 +45,25 @@ class OperationsManager {
     }
   };
 
-  getLoseOperationList = async (docUuid, version) => {
+  getLoseOperationList = async (docUuid, version, serverVersion) => {
     let operationList = this.operationListMap.get(docUuid);
-    if (operationList) {
-      if (operationList.length === 0) return [];
-      return operationList.filter(item => item.version > version);
+    if (!operationList) {
+      const records = await listPendingOperationsByDoc(docUuid, version);
+      operationList = records.map(record => ({ ...record, version: record.op_id }));
     }
-    // operationList is not exist load it from database
-    operationList = await listPendingOperationsByDoc(docUuid, version);
-    // format query result
-    operationList = JSON.parse(JSON.stringify(operationList));
-    // add version filed for operation
-    operationList = operationList.map(item => {
-      item.version = item.op_id;
-      return item;
-    });
-    return operationList.filter(item => item.version > version);
+
+    // Incremental sync requires every version through the snapshot version.
+    // A rejected log entry or a cache gap requires a full snapshot.
+    const result = [];
+    let expectedVersion = version;
+    for (const record of operationList) {
+      if (record.version <= version || record.version > serverVersion) continue;
+      if (record.version !== expectedVersion + 1 || readSafeOperations(record.operations) === null) return null;
+      result.push(record);
+      expectedVersion = record.version;
+    }
+
+    return expectedVersion === serverVersion ? result : null;
   };
 
   getOperationsSize = (docUuid) => {

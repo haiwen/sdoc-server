@@ -25,7 +25,7 @@ describe('OperationsManager asynchronous persistence', () => {
 
     manager.addOperations('doc-1', operations, 3, {username: 'alice'});
 
-    expect(await manager.getLoseOperationList('doc-1', 2)).toEqual([
+    expect(await manager.getLoseOperationList('doc-1', 2, 3)).toEqual([
       {operations, version: 3},
     ]);
     expect(recordOperations).toHaveBeenCalledWith(

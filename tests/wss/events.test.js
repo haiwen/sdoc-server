@@ -175,7 +175,21 @@ describe('document socket event authorization', () => {
     await dispatch(socket, 'sync-document', { doc_uuid: ownUuid, version }, callback);
     expect(documentManager.getDoc).toHaveBeenCalledWith(ownUuid, 'Authorized.sdoc');
     expect(callback).toHaveBeenCalledWith(expect.objectContaining({ success: true, mode: version < 0 ? 'document' : 'operations' }));
-    if (version >= 0) expect(operationsManager.getLoseOperationList).toHaveBeenCalledWith(ownUuid, version);
+    if (version >= 0) expect(operationsManager.getLoseOperationList).toHaveBeenCalledWith(ownUuid, version, 16);
+  });
+
+  it('returns a snapshot if the operation history cannot be replayed', async () => {
+    const socket = connect();
+    const callback = jest.fn();
+    operationsManager.getLoseOperationList.mockResolvedValue(null);
+
+    await dispatch(socket, 'sync-document', { version: 15 }, callback);
+
+    expect(callback).toHaveBeenCalledWith({
+      success: true,
+      mode: 'document',
+      content: { version: 16, elements: [{ text: 'Authorized content' }] },
+    });
   });
 
   it('uses the authenticated UUID when the payload omits it', async () => {
@@ -313,7 +327,7 @@ describe('document socket event authorization', () => {
     const callback = jest.fn();
     const sync = dispatch(socket, 'sync-document', { version: 15 }, callback);
     await Promise.resolve();
-    expect(operationsManager.getLoseOperationList).toHaveBeenCalledWith(ownUuid, 15);
+    expect(operationsManager.getLoseOperationList).toHaveBeenCalledWith(ownUuid, 15, 16);
     jest.advanceTimersByTime(301000);
     await dispatch(socket, 'reload-image', {}, jest.fn());
     resolveOperations([{ version: 16, operations: [] }]);

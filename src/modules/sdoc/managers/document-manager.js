@@ -9,6 +9,7 @@ import { DOC_CACHE_TIME } from '../constants';
 import Document from '../models/document';
 import { generateDefaultDocContent, isSdocContentValid, normalizeChildren } from '../models/document-utils';
 import { applyOperations } from '../utils/slate-utils';
+import { isOperationListSafe, readSafeOperations } from '../utils/operation-validation';
 import { listPendingOperationsByDoc } from '../dao/operation-log';
 import OperationsManager from './operations-manager';
 import UsersManager from './users-manager';
@@ -298,6 +299,10 @@ class DocumentManager {
 
   execOperationsBySocket = async (params, docName) => {
     const { doc_uuid, version: clientVersion, operations, user } = params;
+    if (!isOperationListSafe(operations)) {
+      logger.warn('Rejected unsafe document operations.', doc_uuid);
+      return { success: false, error_type: 'execute_client_operations_error' };
+    }
 
     let document = this.documents.get(doc_uuid);
     if (!document) {
@@ -325,7 +330,10 @@ class DocumentManager {
     const { version: serverVersion } = document;
     if (serverVersion !== clientVersion) {
       const operationsManager = OperationsManager.getInstance();
-      const loseOperations = await operationsManager.getLoseOperationList(doc_uuid, clientVersion);
+      const loseOperations = await operationsManager.getLoseOperationList(doc_uuid, clientVersion, serverVersion);
+      if (loseOperations === null) {
+        return { success: false, error_type: 'execute_client_operations_error' };
+      }
       const result = {
         success: false,
         error_type: 'version_behind_server',
@@ -373,9 +381,15 @@ class DocumentManager {
 
   applyPendingOperations = (document, results) => {
     for (let result of results) {
-      let operations = result.operations;
-      operations = JSON.parse(operations);
       const version = result.op_id;
+      const operations = readSafeOperations(result.operations);
+      if (operations === null) {
+        logger.warn('Skipped unsafe pending document operations.', document.docUuid, version);
+        // Advance the snapshot past the rejected log entry so it is not replayed again.
+        document.version = version;
+        document.meta.need_save = true;
+        continue;
+      }
       const user = { username: result.author };
       let isExecuteSuccess = false;
       try {
