@@ -1,6 +1,7 @@
 import { Transforms, Text } from "@seafile/slate";
 import deepCopy from 'deep-copy';
 import logger from "../../../loggers";
+import { validateOperationsForPrototypeSafety } from './prototype-safety';
 import { FIRST_LEVEL_ELEMENT_TYPES } from "../models/normalize-element";
 
 export const calculateAffectedBlocks = (operations) => {
@@ -78,6 +79,13 @@ export const validExecuteOp = (op) => {
 };
 
 export const applyOperations = (document, operations, user) => {
+  // Reject operations that could traverse or mutate the prototype chain before
+  // they reach Slate. This is the last line of defense for every caller.
+  if (!validateOperationsForPrototypeSafety(operations)) {
+    logger.error('Rejected operations with invalid paths or prototype-related keys.');
+    return false;
+  }
+
   const { version, elements } = document;
   const editor = { children: elements };
   let isExecuteError = false;

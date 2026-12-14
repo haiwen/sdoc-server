@@ -134,4 +134,38 @@ describe('Socket.IO handshake authorization', () => {
     expect(socket.disconnected).toBe(false);
     socket.disconnect();
   });
+
+  it('ignores claims inherited from a polluted Object.prototype', () => {
+    const proto = Object.prototype;
+    const keys = ['file_uuid', 'username', 'permission', 'exp'];
+    const hadOwn = {};
+    const previous = {};
+    keys.forEach(key => {
+      hadOwn[key] = Object.prototype.hasOwnProperty.call(proto, key);
+      previous[key] = proto[key];
+    });
+    try {
+      proto.file_uuid = ownUuid;
+      proto.username = 'user@example.com';
+      proto.permission = 'rw';
+      proto.exp = Math.floor(Date.now() / 1000) + 300;
+
+      const socket = createSocket(signToken({
+        file_uuid: undefined, username: undefined, permission: undefined, exp: undefined,
+      }));
+      const next = jest.fn();
+      auth(socket, next);
+      expect(next).toHaveBeenCalledWith(expect.any(Error));
+      expect(socket.payload).toBeUndefined();
+      expect(socket.use).not.toHaveBeenCalled();
+    } finally {
+      keys.forEach(key => {
+        if (hadOwn[key]) {
+          proto[key] = previous[key];
+        } else {
+          delete proto[key];
+        }
+      });
+    }
+  });
 });

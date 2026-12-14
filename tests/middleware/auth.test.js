@@ -191,4 +191,43 @@ describe('HTTP document authorization', () => {
   ])('does not grant administrator tokens unbound access to %s %s', async (method, path) => {
     expectDenied(await request(method, path, { admin: true, file_uuid: otherUuid }));
   });
+
+  it('ignores file_uuid inherited from a polluted Object.prototype', async () => {
+    const proto = Object.prototype;
+    const hadOwn = Object.prototype.hasOwnProperty.call(proto, 'file_uuid');
+    const previous = proto.file_uuid;
+    proto.file_uuid = targetUuid;
+    try {
+      const response = await request(
+        'GET',
+        `/api/v1/docs/${targetUuid}/collaborators`,
+        { username: 'user@example.com', permission: 'rw' },
+      );
+      expect(response.status).toBe(403);
+      expect(documentController.loadDocContent).not.toHaveBeenCalled();
+    } finally {
+      if (hadOwn) {
+        proto.file_uuid = previous;
+      } else {
+        delete proto.file_uuid;
+      }
+    }
+  });
+
+  it('ignores admin inherited from a polluted Object.prototype', async () => {
+    const proto = Object.prototype;
+    const hadOwn = Object.prototype.hasOwnProperty.call(proto, 'admin');
+    const previous = proto.admin;
+    proto.admin = true;
+    try {
+      const response = await request('GET', '/api/v1/docs/system/info/', {});
+      expect(response.status).toBe(403);
+    } finally {
+      if (hadOwn) {
+        proto.admin = previous;
+      } else {
+        delete proto.admin;
+      }
+    }
+  });
 });

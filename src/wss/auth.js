@@ -20,24 +20,26 @@ export default function(socket, next) {
   const { token } = socket.handshake.auth || {};
   try {
     const decoded = jwt.verify(token, SEADOC_PRIVATE_KEY, { algorithms: ['HS256'] });
+    const hasOwn = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
+    const isNonEmptyString = (value) => typeof value === 'string' && value.trim() !== '';
     if (!decoded || typeof decoded !== 'object' ||
-        typeof decoded.file_uuid !== 'string' || !decoded.file_uuid.trim() ||
-        typeof decoded.username !== 'string' || !decoded.username.trim() ||
-        !['r', 'rw'].includes(decoded.permission) ||
-        !Number.isFinite(decoded.exp) ||
-        (decoded.token_type !== undefined && decoded.token_type !== 'collaboration')) {
+        !hasOwn(decoded, 'file_uuid') || !isNonEmptyString(decoded.file_uuid) ||
+        !hasOwn(decoded, 'username') || !isNonEmptyString(decoded.username) ||
+        !hasOwn(decoded, 'permission') || !['r', 'rw'].includes(decoded.permission) ||
+        !hasOwn(decoded, 'exp') || !Number.isFinite(decoded.exp) ||
+        (hasOwn(decoded, 'token_type') && decoded.token_type !== 'collaboration')) {
       throw new Error('Invalid collaboration token');
     }
 
     socket.docUuid = decoded.file_uuid;
-    socket.docName = decoded.filename;
+    socket.docName = hasOwn(decoded, 'filename') ? decoded.filename : undefined;
     socket.userInfo = {
       username: decoded.username,
       permission: decoded.permission,
-      name: decoded.name,
-      avatar_url: decoded.avatar_url
+      name: hasOwn(decoded, 'name') ? decoded.name : undefined,
+      avatar_url: hasOwn(decoded, 'avatar_url') ? decoded.avatar_url : undefined
     };
-    socket.payload = Object.freeze(decoded);
+    socket.payload = Object.freeze(Object.assign(Object.create(null), decoded));
     socket.authToken = token;
 
     const disconnectExpired = () => {

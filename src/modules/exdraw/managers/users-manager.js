@@ -59,7 +59,7 @@ class UsersManager {
   };
 
   getDocUsers = (docUuid) => {
-    let users = {};
+    let users = Object.create(null);
     if (this.users.has(docUuid)) {
       const docUsers = this.users.get(docUuid);
       // eslint-disable-next-line no-unused-vars

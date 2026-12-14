@@ -27,17 +27,23 @@ const auth = (req, res, next) => {
     // Only the explicit system info endpoint accepts an unbound administrator token.
     const isSystemInfoRequest = (req.method === 'GET' || req.method === 'HEAD') &&
       /^\/api\/v1\/docs\/system\/info\/?$/i.test(req.path);
+
+    // Read claims as own properties only. A polluted Object.prototype must not
+    // be able to satisfy the admin/file_uuid checks.
+    const hasOwn = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
+    const isAdmin = hasOwn(decoded, 'admin') && decoded.admin === true;
+    const fileUuid = hasOwn(decoded, 'file_uuid') ? decoded.file_uuid : undefined;
     const isAuthorized = isSystemInfoRequest
-      ? decoded.admin === true
-      : doc_uuid && decoded.file_uuid === doc_uuid;
+      ? isAdmin
+      : doc_uuid && fileUuid === doc_uuid;
     if (!isAuthorized) {
       logger.info('Token does not authorize access to the requested document or system endpoint');
       res.status(403).send({"error_msg": 'You don\'t have permission to access.'});
       return;
     }
 
-    // write jwt token to the req object
-    req.payload = decoded;
+    // write jwt token to the req object as a null-prototype, frozen payload
+    req.payload = Object.freeze(Object.assign(Object.create(null), decoded));
     next();
 
   });

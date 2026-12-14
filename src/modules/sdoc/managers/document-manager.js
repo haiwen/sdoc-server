@@ -9,6 +9,7 @@ import { DOC_CACHE_TIME } from '../constants';
 import Document from '../models/document';
 import { generateDefaultDocContent, isSdocContentValid, normalizeChildren } from '../models/document-utils';
 import { applyOperations } from '../utils/slate-utils';
+import { validateOperationsForPrototypeSafety } from '../utils/prototype-safety';
 import { listPendingOperationsByDoc } from '../dao/operation-log';
 import OperationsManager from './operations-manager';
 import UsersManager from './users-manager';
@@ -275,6 +276,17 @@ class DocumentManager {
   execOperationsBySocket = async (params, docName) => {
     const { doc_uuid, version: clientVersion, operations, user } = params;
 
+    // Reject prototype-pollution operations before they are copied or applied,
+    // so they are never written to sdoc_operation_log.
+    if (!validateOperationsForPrototypeSafety(operations)) {
+      logger.error('Rejected unsafe operations.', doc_uuid, operations);
+      const result = {
+        success: false,
+        error_type: 'execute_client_operations_error',
+      };
+      return Promise.resolve(result);
+    }
+
     const document = this.documents.get(doc_uuid);
     if (!document) {
       try {
@@ -351,6 +363,10 @@ class DocumentManager {
     for (let result of results) {
       let operations = result.operations;
       operations = JSON.parse(operations);
+      if (!validateOperationsForPrototypeSafety(operations)) {
+        logger.error('Skipped unsafe pending operations.', document.docUuid, result.op_id);
+        continue;
+      }
       const version = result.op_id;
       const user = { username: result.author };
       let isExecuteSuccess = false;
