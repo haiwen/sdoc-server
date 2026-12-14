@@ -1,4 +1,5 @@
 import { Transforms, Text } from "@seafile/slate";
+import { isOperationListSafe } from './operation-validation';
 import deepCopy from 'deep-copy';
 import logger from "../../../loggers";
 import { FIRST_LEVEL_ELEMENT_TYPES } from "../models/normalize-element";
@@ -78,6 +79,11 @@ export const validExecuteOp = (op) => {
 };
 
 export const applyOperations = (document, operations, user) => {
+  if (!isOperationListSafe(operations)) {
+    logger.warn('Rejected unsafe document operations.');
+    return false;
+  }
+
   const { version, elements } = document;
   const editor = { children: elements };
   let isExecuteError = false;

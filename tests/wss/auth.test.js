@@ -43,6 +43,22 @@ describe('Socket.IO handshake authorization', () => {
     expect(jest.getTimerCount()).toBe(0);
   });
 
+  it('ignores inherited collaboration claims', () => {
+    const decoded = Object.assign(Object.create({ permission: 'rw' }), {
+      file_uuid: ownUuid,
+      username: 'user@example.com',
+      exp: Date.now() / 1000 + 300,
+    });
+    jest.spyOn(jwt, 'verify').mockReturnValue(decoded);
+    const socket = createSocket();
+    const next = jest.fn();
+
+    auth(socket, next);
+
+    expect(next).toHaveBeenCalledWith(expect.any(Error));
+    expect(socket.use).not.toHaveBeenCalled();
+  });
+
   it.each([
     () => undefined,
     () => 'invalid-token',

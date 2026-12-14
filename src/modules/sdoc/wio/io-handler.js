@@ -138,8 +138,12 @@ class IOHandler {
 
         // return operations
         const operationsManager = OperationsManager.getInstance();
-        const operationList = await operationsManager.getLoseOperationList(docUuid, clientVersion);
+        const operationList = await operationsManager.getLoseOperationList(docUuid, clientVersion, serverVersion);
         if (socket.disconnected) return;
+        if (operationList === null) {
+          callback({ success: true, mode: 'document', content: docContent });
+          return;
+        }
         const result = {
           success: true,
           mode: 'operations',
