@@ -3,7 +3,7 @@ import formatSlateNodeToVersion3 from './format-slate-to-version-3';
 
 const formatContentToVersion2 = (docContent) => {
   const { children } = docContent;
-  // format children adn update version to 2
+  // format children and update version to 2
   const newChildren = children.map(item => formatSlateNodeToVersion2(item));
   return {
     ...docContent,
@@ -14,7 +14,7 @@ const formatContentToVersion2 = (docContent) => {
 
 const formatContentToVersion3 = (docContent) => {
   const { children } = docContent;
-  // format children adn update version to 3
+  // format children and update version to 3
   const newChildren = children.map(item => formatSlateNodeToVersion3(item));
   return {
     ...docContent,

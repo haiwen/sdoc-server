@@ -1,5 +1,5 @@
 /**
- * socketId is different, bur user info may be same with another(same user open several browsers)
+ * socketId is different, but user info may be same with another(same user open several browsers)
  * users = {
  *  docUuid: {
  *    socketId: userInfo

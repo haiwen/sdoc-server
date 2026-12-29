@@ -24,7 +24,7 @@ exdrawManager.startSaveTimer();
 logger.info('Starting sdoc server process:', process.pid);
 server.listen(SERVER_PORT, () => {
   // eslint-disable-next-line
-  console.log("server is serve on http://127.0.0.1:" + SERVER_PORT);
+  console.log("server is serving on http://127.0.0.1:" + SERVER_PORT);
 });
 
 process.on('unhandledRejection', (reason, p) => {

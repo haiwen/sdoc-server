@@ -195,7 +195,7 @@ class DocumentController {
 
     const documentManager = DocumentManager.getInstance();
 
-    // send message to all: doc has been publish
+    // send message to all: doc has been published
     const ioHelper = IOHelper.getInstance();
     ioHelper.sendMessageToAllInRoom(docUuid, MESSAGE.DOC_PUBLISHED);
 

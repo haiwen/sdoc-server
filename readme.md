@@ -1,7 +1,7 @@
 # SDoc server
 > A sync op server for sdoc-editor
 
-## Locale test
+## Local test
 
 Node.js 16 or newer is required.
 
