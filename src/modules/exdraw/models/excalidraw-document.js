@@ -3,6 +3,7 @@ class ExcalidrawDocument {
   constructor(exdrawUuid, exdrawName, exdrawContent) {
     this.exdrawUuid = exdrawUuid;
     this.exdrawName = exdrawName;
+    this.type = exdrawContent.type ?? 'excalidraw';
     this.elements = exdrawContent.elements;
     this.version = exdrawContent.version;
     this.last_modify_user = exdrawContent.last_modify_user;
@@ -35,6 +36,7 @@ class ExcalidrawDocument {
   toJson = () => {
     this.setMeta({last_access: new Date().getTime()});
     return {
+      type: this.type,
       elements: this.elements,
       version: this.version,
       last_modify_user: this.last_modify_user
