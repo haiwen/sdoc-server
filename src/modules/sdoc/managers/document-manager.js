@@ -339,7 +339,7 @@ class DocumentManager {
         error_type: 'version_behind_server',
         lose_operations: loseOperations,
       };
-      logger.warn('Version do not match: clientVersion: %s, serverVersion: %s', clientVersion, serverVersion);
+      logger.warn('Versions do not match: clientVersion: %s, serverVersion: %s', clientVersion, serverVersion);
       logger.warn('apply operations failed: sdoc uuid is %s, modified user is %s, execute operations %o', document.docUuid, user.username, operations);
       return Promise.resolve(result);
     }

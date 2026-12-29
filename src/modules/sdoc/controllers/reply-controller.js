@@ -55,7 +55,7 @@ class ReplyController {
       if (isRequestTimeout(err)) {
         logger.error('Request timed out, please try again later');
       }
-      logger.error(`Insert replay error`);
+      logger.error(`Insert reply error`);
       res.status(500).send(internalServerError());
       return;
     }

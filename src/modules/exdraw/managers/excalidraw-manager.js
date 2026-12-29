@@ -190,7 +190,7 @@ class ExcalidrawManager {
         elements: elements,
         error_type: 'version_behind_server',
       };
-      logger.warn('Version do not match: clientVersion: %s, serverVersion: %s', clientVersion, serverVersion);
+      logger.warn('Versions do not match: clientVersion: %s, serverVersion: %s', clientVersion, serverVersion);
       return Promise.resolve(result);
     }
 
